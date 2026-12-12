@@ -56,15 +56,34 @@
             background: #1e1e1e;
             border-radius: 20px;
             cursor: pointer;
+            transition: background-color 0.14s ease, transform 0.1s ease;
+        }
+        #tap-area.flash {
+            background: #2f3b34;
+            transform: scale(0.99);
         }
         #pile-num { font-size: 8rem; font-weight: 900; color: #00e676; margin: 10px 0; }
         #progress { font-size: 1.3rem; color: #aaa; }
+        .controls {
+            display: flex;
+            gap: 12px;
+        }
+        .controls button {
+            padding: 16px 16px;
+            font-size: 1.15rem;
+            border-radius: 15px;
+        }
+        #auto-btn {
+            background: #2979ff;
+            color: #ffffff;
+        }
+        #auto-btn.running {
+            background: #ff9100;
+            color: #000000;
+        }
         #done-btn {
             background: #2c2c2c;
             color: #ffffff;
-            padding: 16px 24px;
-            font-size: 1.2rem;
-            border-radius: 15px;
         }
         ol { text-align: left; font-size: 1.3rem; line-height: 1.8; }
     </style>
@@ -79,32 +98,51 @@
     </div>
 
     <div id="active" class="hidden">
-        <div id="tap-area" onclick="nextCard()">
+        <div id="tap-area" onclick="handleTap()">
             <div id="progress">Card 1</div>
             <div style="font-size: 1.5rem; margin-top: 20px;">PUT IN PILE</div>
             <div id="pile-num">-</div>
             <div style="color: #888;">Tap anywhere for next card</div>
         </div>
-        <button id="done-btn" type="button" onclick="finish()">Done</button>
+        <div class="controls">
+            <button id="auto-btn" type="button" onclick="toggleAuto()">Auto (1s)</button>
+            <button id="done-btn" type="button" onclick="finish()">Done</button>
+        </div>
     </div>
 
     <div id="done" class="hidden">
         <h2>Stack Your Piles:</h2>
         <ol id="stack-order"></ol>
-        <button onclick="location.reload()">Shuffle Again</button>
+        <button type="button" onclick="shuffleAgain()">Shuffle Again</button>
     </div>
 
     <script>
-        let totalPiles = 0, currentCard = 0;
+        const AUTO_INTERVAL_MS = 1000;
+        let totalPiles = 0, currentCard = 0, autoTimer = null, flashTimer = null;
 
         function start() {
             totalPiles = parseInt(document.getElementById('piles').value, 10);
             if (isNaN(totalPiles) || totalPiles < 2) return alert("Need at least 2 piles.");
 
             currentCard = 0;
+            stopAuto();
             document.getElementById('setup').classList.add('hidden');
+            document.getElementById('done').classList.add('hidden');
             document.getElementById('active').classList.remove('hidden');
             nextCard();
+        }
+
+        function triggerFlash() {
+            const tapArea = document.getElementById('tap-area');
+            tapArea.classList.remove('flash');
+            void tapArea.offsetWidth;
+            tapArea.classList.add('flash');
+
+            if (flashTimer !== null) clearTimeout(flashTimer);
+            flashTimer = setTimeout(() => {
+                tapArea.classList.remove('flash');
+                flashTimer = null;
+            }, 140);
         }
 
         function nextCard() {
@@ -112,10 +150,43 @@
             const target = Math.floor(Math.random() * totalPiles) + 1;
             document.getElementById('progress').innerText = `Card ${currentCard}`;
             document.getElementById('pile-num').innerText = target;
+            triggerFlash();
             if (navigator.vibrate) navigator.vibrate(30);
         }
 
+        function handleTap() {
+            nextCard();
+            if (autoTimer !== null) {
+                clearInterval(autoTimer);
+                autoTimer = setInterval(nextCard, AUTO_INTERVAL_MS);
+            }
+        }
+
+        function toggleAuto() {
+            if (autoTimer !== null) {
+                stopAuto();
+            } else {
+                const btn = document.getElementById('auto-btn');
+                btn.innerText = 'Pause Auto';
+                btn.classList.add('running');
+                autoTimer = setInterval(nextCard, AUTO_INTERVAL_MS);
+            }
+        }
+
+        function stopAuto() {
+            if (autoTimer !== null) {
+                clearInterval(autoTimer);
+                autoTimer = null;
+            }
+            const btn = document.getElementById('auto-btn');
+            if (btn) {
+                btn.innerText = 'Auto (0.8s)';
+                btn.classList.remove('running');
+            }
+        }
+
         function finish() {
+            stopAuto();
             document.getElementById('active').classList.add('hidden');
             document.getElementById('done').classList.remove('hidden');
 
@@ -133,6 +204,22 @@
                 li.innerText = idx === 0 ? `Pick up PILE ${p} (Top)` : `Put PILE ${p} underneath`;
                 list.appendChild(li);
             });
+        }
+
+        function shuffleAgain() {
+            stopAuto();
+            if (flashTimer !== null) {
+                clearTimeout(flashTimer);
+                flashTimer = null;
+                document.getElementById('tap-area').classList.remove('flash');
+            }
+            currentCard = 0;
+            document.getElementById('pile-num').innerText = '-';
+            document.getElementById('progress').innerText = 'Card 1';
+            document.getElementById('stack-order').innerHTML = '';
+            document.getElementById('done').classList.add('hidden');
+            document.getElementById('active').classList.add('hidden');
+            document.getElementById('setup').classList.remove('hidden');
         }
     </script>
 </body>
