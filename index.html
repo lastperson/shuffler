@@ -56,14 +56,39 @@
             background: #1e1e1e;
             border-radius: 20px;
             cursor: pointer;
+            padding: 16px;
+            box-sizing: border-box;
             transition: background-color 0.14s ease, transform 0.1s ease;
         }
         #tap-area.flash {
             background: #2f3b34;
             transform: scale(0.99);
         }
-        #pile-num { font-size: 8rem; font-weight: 900; color: #00e676; margin: 10px 0; }
+        #pile-num { font-size: 6.5rem; font-weight: 900; color: #00e676; margin: 4px 0; line-height: 1.05; }
         #progress { font-size: 1.3rem; color: #aaa; }
+        #pile-layout {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin: 14px 0 10px;
+        }
+        .pile-slot {
+            background: #141414;
+            border: 2px solid #2e2e2e;
+            border-radius: 12px;
+            padding: 10px 4px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #9e9e9e;
+            transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+        .pile-slot.active-pile {
+            background: #00e676;
+            border-color: #69f0ae;
+            color: #000000;
+            box-shadow: 0 0 14px rgba(0, 230, 118, 0.35);
+        }
         .controls {
             display: flex;
             gap: 12px;
@@ -100,8 +125,9 @@
     <div id="active" class="hidden">
         <div id="tap-area" onclick="handleTap()">
             <div id="progress">Card 1</div>
-            <div style="font-size: 1.5rem; margin-top: 20px;">PUT IN PILE</div>
+            <div style="font-size: 1.4rem; margin-top: 10px;">PUT IN PILE</div>
             <div id="pile-num">-</div>
+            <div id="pile-layout"></div>
             <div style="color: #888;">Tap anywhere for next card</div>
         </div>
         <div class="controls">
@@ -126,10 +152,35 @@
 
             currentCard = 0;
             stopAuto();
+            buildPileLayout(totalPiles);
             document.getElementById('setup').classList.add('hidden');
             document.getElementById('done').classList.add('hidden');
             document.getElementById('active').classList.remove('hidden');
             nextCard();
+        }
+
+        function buildPileLayout(count) {
+            const layout = document.getElementById('pile-layout');
+            layout.innerHTML = '';
+            for (let i = 1; i <= count; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'pile-slot';
+                slot.dataset.pile = i;
+                slot.innerText = i;
+                layout.appendChild(slot);
+            }
+        }
+
+        function highlightPile(target) {
+            const slots = document.querySelectorAll('#pile-layout .pile-slot');
+            slots.forEach(slot => {
+                slot.classList.remove('active-pile');
+            });
+
+            const activeSlot = document.querySelector(`#pile-layout .pile-slot[data-pile="${target}"]`);
+            if (activeSlot) {
+                activeSlot.classList.add('active-pile');
+            }
         }
 
         function triggerFlash() {
@@ -150,6 +201,7 @@
             const target = Math.floor(Math.random() * totalPiles) + 1;
             document.getElementById('progress').innerText = `Card ${currentCard}`;
             document.getElementById('pile-num').innerText = target;
+            highlightPile(target);
             triggerFlash();
             if (navigator.vibrate) navigator.vibrate(30);
         }
@@ -180,7 +232,7 @@
             }
             const btn = document.getElementById('auto-btn');
             if (btn) {
-                btn.innerText = 'Auto (0.8s)';
+                btn.innerText = 'Auto (1s)';
                 btn.classList.remove('running');
             }
         }
@@ -216,6 +268,7 @@
             currentCard = 0;
             document.getElementById('pile-num').innerText = '-';
             document.getElementById('progress').innerText = 'Card 1';
+            document.getElementById('pile-layout').innerHTML = '';
             document.getElementById('stack-order').innerHTML = '';
             document.getElementById('done').classList.add('hidden');
             document.getElementById('active').classList.add('hidden');
